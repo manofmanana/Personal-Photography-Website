@@ -1,4 +1,4 @@
 Flask==3.1.2
 Flask-WTF==1.2.2
 Pillow==11.3.0
-gunicorn==23.0.0
+gunicorn==27.0.1
