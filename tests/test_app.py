@@ -30,7 +30,22 @@ def count_subscribers():
         return db.execute("SELECT count(*) FROM subscribers").fetchone()[0]
 
 
-@pytest.mark.parametrize("path", ["/", "/gallery", "/services", "/blog", "/about", "/contact", "/contact?type=graduation", "/search", "/search?q=photo", "/search?q=zzzz-no-match", "/post/6"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/gallery",
+        "/services",
+        "/blog",
+        "/about",
+        "/contact",
+        "/contact?type=graduation",
+        "/search",
+        "/search?q=photo",
+        "/search?q=zzzz-no-match",
+        "/post/6",
+    ],
+)
 def test_public_pages_load(client, path):
     assert client.get(path).status_code == 200
 
@@ -82,18 +97,26 @@ def test_post_without_csrf_token_is_rejected(client):
 def test_search_treats_wildcards_literally(client):
     response = client.get("/search?q=%25")  # "%" would match everything if unescaped
     with sqlite3.connect(site.DB_PATH) as db:
-        expected = db.execute("SELECT count(*) FROM posts WHERE instr(title || body, '%') > 0").fetchone()[0]
+        expected = db.execute(
+            "SELECT count(*) FROM posts WHERE instr(title || body, '%') > 0"
+        ).fetchone()[0]
     assert len(set(re.findall(rb'href="/post/(\d+)"', response.data))) == expected
 
 
 def test_search_highlight_escapes_html():
-    assert str(site.highlight("<b>Steak</b> is done", "steak")) == "&lt;b&gt;<mark>Steak</mark>&lt;/b&gt; is done"
+    assert (
+        str(site.highlight("<b>Steak</b> is done", "steak"))
+        == "&lt;b&gt;<mark>Steak</mark>&lt;/b&gt; is done"
+    )
 
 
 def test_web_url_prefers_web_copy_and_falls_back_to_original():
     with site.app.test_request_context():
         assert site.web_url("photos/hero/IMG_3386.jpeg") == "/static/web/photos/hero/IMG_3386.webp"
-        assert site.web_url("photos/hero/IMG_3386.jpeg", "small") == "/static/web-sm/photos/hero/IMG_3386.webp"
+        assert (
+            site.web_url("photos/hero/IMG_3386.jpeg", "small")
+            == "/static/web-sm/photos/hero/IMG_3386.webp"
+        )
         assert site.web_url("/static/does-not-exist.jpeg") == "/static/does-not-exist.jpeg"
 
 
