@@ -9,8 +9,8 @@ import uuid
 from datetime import datetime
 from functools import lru_cache, wraps
 
-from flask import Flask, render_template, request, redirect, url_for, flash, session, send_file
-from flask_wtf.csrf import CSRFProtect, CSRFError
+from flask import Flask, flash, redirect, render_template, request, send_file, session, url_for
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from markupsafe import Markup, escape
 from PIL import Image, ImageOps
 from werkzeug.utils import secure_filename
@@ -47,7 +47,7 @@ GALLERY_TAGS = ("nature", "portraits", "candids", "experimental")
 # Web-sized copies of photos, mirroring the original path under each folder:
 # "large" for full-screen viewing, "small" for grids and cards.
 IMAGE_SIZES = {
-    "large": ("web", 2000),    # (folder under static/, longest edge in px)
+    "large": ("web", 2000),  # (folder under static/, longest edge in px)
     "small": ("web-sm", 900),
 }
 
@@ -64,7 +64,11 @@ SERVICES = [
         "slug": "portraits",
         "title": "Portraits",
         "blurb": "Natural-light portraits on location, for you, your partner, or your whole crew.",
-        "includes": ["Solo, couples, or family", "Shot on location", "Edited, high-resolution images"],
+        "includes": [
+            "Solo, couples, or family",
+            "Shot on location",
+            "Edited, high-resolution images",
+        ],
         "photo_id": 24,
         "price": None,
     },
@@ -72,7 +76,11 @@ SERVICES = [
         "slug": "graduation",
         "title": "Graduation",
         "blurb": "Celebrate the milestone with photos you'll actually want to frame.",
-        "includes": ["Campus or a spot that means something", "Cap, gown, and stole details", "Edited, high-resolution images"],
+        "includes": [
+            "Campus or a spot that means something",
+            "Cap, gown, and stole details",
+            "Edited, high-resolution images",
+        ],
         "photo_id": 19,
         "price": None,
     },
@@ -80,7 +88,11 @@ SERVICES = [
         "slug": "events",
         "title": "Events & Candids",
         "blurb": "Performances, gatherings, and community moments, captured as they happen.",
-        "includes": ["Parties, shows, and community events", "Candid, documentary style", "Edited, high-resolution images"],
+        "includes": [
+            "Parties, shows, and community events",
+            "Candid, documentary style",
+            "Edited, high-resolution images",
+        ],
         "photo_id": 28,
         "price": None,
     },
@@ -98,7 +110,10 @@ def save_upload(file, folder):
     rel_path = f"{folder}/{unique_name}"
     make_web_images(rel_path)
     return rel_path
+
+
 # --------------------------------
+
 
 # -------- Web-sized images --------
 def web_image_path(rel_path, size="large"):
@@ -178,7 +193,9 @@ def make_web_images_command():
     """Generate web-sized copies of every photo the site uses."""
     with get_db() as db:
         paths = [r[0] for r in db.execute("SELECT filename FROM gallery")]
-        paths += [r[0] for r in db.execute("SELECT image_url FROM posts WHERE image_url IS NOT NULL")]
+        paths += [
+            r[0] for r in db.execute("SELECT image_url FROM posts WHERE image_url IS NOT NULL")
+        ]
     template_dir = os.path.join(app.root_path, "templates")
     for name in os.listdir(template_dir):
         with open(os.path.join(template_dir, name), encoding="utf-8") as f:
@@ -187,6 +204,8 @@ def make_web_images_command():
     for path in sorted(set(p.removeprefix("/static/") for p in paths)):
         make_web_images(path)
     print(f"Checked {len(set(paths))} images.")
+
+
 # --------------------------------
 
 
@@ -211,6 +230,7 @@ def admin_required(view):
         if not session.get("is_admin"):
             return redirect(url_for("admin_login"))
         return view(*args, **kwargs)
+
     return wrapped
 
 
@@ -278,8 +298,9 @@ def index():
             cover = next((p for p in selected if p["tag"] == tag), tagged[0])
             categories.append({"tag": tag, "count": len(tagged), "cover": cover})
 
-    return render_template("index.html", selected=selected, categories=categories,
-                           posts=posts, services=services)
+    return render_template(
+        "index.html", selected=selected, categories=categories, posts=posts, services=services
+    )
 
 
 @app.route("/services")
@@ -316,8 +337,7 @@ def blog():
 def post_detail(post_id):
     with get_db() as db:
         post = db.execute(
-            "SELECT id, title, kind, body, created, image_url FROM posts WHERE id = ?",
-            (post_id,)
+            "SELECT id, title, kind, body, created, image_url FROM posts WHERE id = ?", (post_id,)
         ).fetchone()
     if not post:
         flash("Post not found.", "warning")
@@ -360,16 +380,18 @@ def search():
                 """SELECT id, title, kind, body, created, image_url FROM posts
                    WHERE lower(title) LIKE ? ESCAPE '\\' OR lower(body) LIKE ? ESCAPE '\\'
                    ORDER BY created DESC""",
-                (pattern, pattern)
+                (pattern, pattern),
             ).fetchall()
             photo_results = db.execute(
                 """SELECT id, filename, tag, created FROM gallery
                    WHERE tag LIKE ? ESCAPE '\\' OR lower(filename) LIKE ? ESCAPE '\\'
                    ORDER BY created DESC""",
-                (pattern, pattern)
+                (pattern, pattern),
             ).fetchall()
 
-    return render_template("search.html", query=query, post_results=post_results, photo_results=photo_results)
+    return render_template(
+        "search.html", query=query, post_results=post_results, photo_results=photo_results
+    )
 
 
 # ──────────────── Admin ────────────────
@@ -412,7 +434,7 @@ def admin_panel():
             with get_db() as db:
                 db.execute(
                     "INSERT INTO posts (title, kind, body, image_url) VALUES (?, ?, ?, ?)",
-                    (title, kind, body, image_url)
+                    (title, kind, body, image_url),
                 )
             flash("Post published.", "success")
         return redirect(url_for("admin_panel"))
@@ -422,7 +444,9 @@ def admin_panel():
             "SELECT id, title, kind, created, image_url FROM posts ORDER BY created DESC"
         ).fetchall()
         subs = db.execute("SELECT email, created FROM subscribers ORDER BY created DESC").fetchall()
-        gallery = db.execute("SELECT id, filename, tag, created FROM gallery ORDER BY created DESC").fetchall()
+        gallery = db.execute(
+            "SELECT id, filename, tag, created FROM gallery ORDER BY created DESC"
+        ).fetchall()
     return render_template("admin.html", posts=posts, subs=subs, gallery=gallery)
 
 
@@ -450,7 +474,9 @@ def export_subscribers():
     for s in subs:
         cw.writerow([s["email"], s["created"]])
     output = io.BytesIO(si.getvalue().encode("utf-8"))
-    return send_file(output, mimetype="text/csv", as_attachment=True, download_name="subscribers.csv")
+    return send_file(
+        output, mimetype="text/csv", as_attachment=True, download_name="subscribers.csv"
+    )
 
 
 # ──────────────── Gallery Admin Routes ────────────────
